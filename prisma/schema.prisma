@@ -1,0 +1,114 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+model User {
+  id       String @id @default(uuid())
+  username String @unique
+  password String // Hashed
+  name     String
+  role     String // STUDENT, TEACHER, ADMIN
+  
+  // Relations
+  coursesAsTeacher Course[]
+  enrollments      Enrollment[]
+  submissions      Submission[]
+  quizAttempts     QuizAttempt[]
+}
+
+model Course {
+  id          String   @id @default(uuid())
+  code        String   @unique
+  name        String
+  description String?
+  teacherId   String
+  teacher     User     @relation(fields: [teacherId], references: [id])
+  
+  materials   Material[]
+  assignments Assignment[]
+  quizzes     Quiz[]
+  enrollments Enrollment[]
+}
+
+model Enrollment {
+  id        String @id @default(uuid())
+  studentId String
+  student   User     @relation(fields: [studentId], references: [id])
+  courseId  String
+  course    Course   @relation(fields: [courseId], references: [id])
+
+  @@unique([studentId, courseId])
+}
+
+model Material {
+  id        String   @id @default(uuid())
+  title     String
+  type      String   // PDF, VIDEO, LINK
+  url       String   // Path or URL
+  courseId  String
+  course    Course   @relation(fields: [courseId], references: [id])
+  createdAt DateTime @default(now())
+}
+
+model Assignment {
+  id          String   @id @default(uuid())
+  title       String
+  description String?
+  dueDate     DateTime
+  courseId    String
+  course      Course   @relation(fields: [courseId], references: [id])
+  
+  submissions Submission[]
+}
+
+model Submission {
+  id           String   @id @default(uuid())
+  assignmentId String
+  assignment   Assignment @relation(fields: [assignmentId], references: [id])
+  studentId    String
+  student      User       @relation(fields: [studentId], references: [id])
+  fileUrl      String?
+  content      String?    // Text submission
+  grade        Float?
+  feedback     String?
+  submittedAt  DateTime   @default(now())
+  
+  @@unique([assignmentId, studentId])
+}
+
+model Quiz {
+  id        String   @id @default(uuid())
+  title     String
+  courseId  String
+  course    Course   @relation(fields: [courseId], references: [id])
+  timeLimit Int      // Minutes
+  
+  questions QuizQuestion[]
+  attempts  QuizAttempt[]
+}
+
+model QuizQuestion {
+  id            String   @id @default(uuid())
+  quizId        String
+  quiz          Quiz     @relation(fields: [quizId], references: [id])
+  text          String
+  type          String   // MULTIPLE_CHOICE, ESSAY
+  options       String?  // JSON string
+  correctAnswer String?  // For MC
+  points        Int      @default(1)
+}
+
+model QuizAttempt {
+  id        String   @id @default(uuid())
+  quizId    String
+  quiz      Quiz     @relation(fields: [quizId], references: [id])
+  studentId String
+  student   User     @relation(fields: [studentId], references: [id])
+  score     Float?
+  startedAt DateTime @default(now())
+  finishedAt DateTime?
+}
